@@ -13,14 +13,13 @@ function fixture(native = true) {
     }
   }
   const pet = new Pet(), events = new EventTarget();
-  const messages = [], moves = [], states = [];
-  let clicks = 0;
+  const messages = [], moves = [], states = [], points = [];
   attachPetDrag({ pet, events, native, bridge: message => messages.push(message),
-    onStart() {}, onDragging: active => states.push(active), onClick: () => clicks++,
+    onStart() {}, onDragging: active => states.push(active), onClick: point => points.push(point),
     onBrowserMove: (dx, dy) => moves.push([dx, dy]) });
   const pointer = (type, data = {}) => emit(pet, type, { button: 0, pointerId: 1, screenX: 100, screenY: 200, ...data });
   const report = (detail) => emit(events, 'acai-drag', { detail: { id: messages[0].id, ...detail } });
-  return { pet, events, messages, moves, states, pointer, report, get clicks() { return clicks; } };
+  return { pet, events, messages, moves, states, points, pointer, report, get clicks() { return points.length; } };
 }
 function emit(target, type, data = {}) { target.dispatchEvent(Object.assign(new Event(type), data)); }
 
@@ -58,8 +57,8 @@ test('native physical release clears capture without a WebKit pointerup, then pe
 
 test('native tap is confirmed once and keyboard activation remains available', () => {
   const f = fixture();
-  f.pointer('pointerdown');
-  f.pointer('pointerup');
+  f.pointer('pointerdown', { clientX: 24, clientY: 35 });
+  f.pointer('pointerup', { clientX: 26, clientY: 37 });
   emit(f.pet, 'click', { detail: 1 });
   assert.equal(f.clicks, 0);
   f.report({ phase: 'end', moved: false, cancelled: false });
@@ -67,6 +66,7 @@ test('native tap is confirmed once and keyboard activation remains available', (
   assert.equal(f.clicks, 1);
   emit(f.pet, 'click', { detail: 0 });
   assert.equal(f.clicks, 2);
+  assert.deepEqual(f.points, [{ x: 24, y: 35 }, undefined]);
 });
 
 test('pointer cancellation and focus loss end native gestures without petting', () => {

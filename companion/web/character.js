@@ -58,6 +58,7 @@ export async function mountCharacter(container, { initialState, onMode }) {
 
   return {
     update(state) { view?.update(state); },
+    hitAbacus(point) { return view?.hitAbacus(point) ?? false; },
     rotate() { view?.rotate(); },
     dispose() { view?.dispose(); },
   };

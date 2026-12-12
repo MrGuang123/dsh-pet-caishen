@@ -34,6 +34,8 @@ let lastPat = 0;
 let onboardingScheduled = false;
 let bubbleTimer = null;
 let petUntil = 0;
+let abacusUntil = 0;
+let hovered = false;
 let lastInteraction = Date.now();
 let demoOverride = null;
 let demo = requestedDemo;
@@ -98,8 +100,11 @@ function characterState() {
     business: companion.dataset.business,
     patId: patSequence,
     celebrationId,
+    manual: Date.now() < abacusUntil,
+    hovered,
     reducedMotion: preferences.reducedMotion || systemMotion.matches,
-    visible: !suspended && !stage.hidden && !document.hidden && !companion.classList.contains('dragging'),
+    visible: !suspended && !stage.hidden && !document.hidden,
+    dragging: companion.classList.contains('dragging'),
   };
 }
 
@@ -290,9 +295,18 @@ async function returnToLastSession() {
   finally { button.disabled = false; }
 }
 
-async function interact() {
+async function interact(point) {
   const now = Date.now();
+  if (character?.hitAbacus(point)) {
+    if (activityStatus() === 'running' || now < abacusUntil || now < petUntil) return;
+    lastInteraction = now;
+    abacusUntil = now + 1000;
+    render();
+    setTimeout(syncCharacter, 1010);
+    return;
+  }
   if (now - lastPat < 1200) return;
+  abacusUntil = 0;
   lastPat = now;
   const duration = $('#character').dataset.renderer === '3d' ? 920 : 1900;
   companion.dataset.gesture = ['wave','hat','stretch'][patSequence++ % 3];
@@ -452,6 +466,13 @@ attachPetDrag({
 pet.addEventListener('contextmenu', (event) => { event.preventDefault(); setMenu(settings.hidden); });
 $('.pet-wrap').addEventListener('pointerenter', () => { companion.classList.add('pet-hover'); scheduleZones(); setTimeout(scheduleZones, 190); });
 $('.pet-wrap').addEventListener('pointerleave', () => { companion.classList.remove('pet-hover'); scheduleZones(); setTimeout(scheduleZones, 190); });
+pet.addEventListener('pointerenter', (event) => {
+  if (event.pointerType !== 'mouse') return;
+  hovered = true;
+  lastInteraction = Date.now();
+  render();
+});
+pet.addEventListener('pointerleave', () => { hovered = false; syncCharacter(); });
 $('#menu-toggle').addEventListener('click', () => setMenu(settings.hidden));
 $('#menu-close').addEventListener('click', () => { setMenu(false); $('#menu-toggle').focus(); });
 $('#status').addEventListener('click', () => { setMenu(false); dismissBubble(); $('#onboarding').hidden = true; $('#tasks').hidden = !$('#tasks').hidden; render(); scheduleZones(); });

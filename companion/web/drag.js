@@ -19,6 +19,7 @@ export function attachPetDrag({ pet, events, native, bridge, onStart, onDragging
     suppressClick = false;
     sequence = sequence % 1_000_000_000 + 1;
     gesture = { id: sequence, pointerId: event.pointerId, startX: event.screenX, startY: event.screenY,
+      point: { x: event.clientX, y: event.clientY },
       lastX: event.screenX, lastY: event.screenY, moved: false, ending: false };
     pet.setPointerCapture(event.pointerId);
     if (native) bridge({ type: 'drag-start', id: gesture.id });
@@ -59,13 +60,15 @@ export function attachPetDrag({ pet, events, native, bridge, onStart, onDragging
     if (!native || !gesture || detail?.id !== gesture.id) return;
     if (detail.phase === 'move') onDragging(true);
     if (detail.phase === 'end') {
+      const { point } = gesture;
       clear();
-      if (!detail.moved && !detail.cancelled) onClick();
+      if (!detail.moved && !detail.cancelled) onClick(point);
     }
   });
   pet.addEventListener('click', (event) => {
     // Keyboard activation has no pointer gesture. Native mouse clicks are
     // confirmed above so asynchronous pointer events cannot turn a drag into a pat.
-    if (event.detail === 0 || isLocked() || (!native && !suppressClick)) onClick();
+    if (event.detail === 0) onClick();
+    else if (isLocked() || (!native && !suppressClick)) onClick({ x: event.clientX, y: event.clientY });
   });
 }
