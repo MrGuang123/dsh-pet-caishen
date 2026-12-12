@@ -1151,3 +1151,11 @@ select{font:inherit;color:var(--ink);background:var(--paper-deep);border:1px sol
 [data-state=pet] .character[data-renderer="3d"]::after { content:"♥"; }
 [data-business=waiting] .character[data-renderer="3d"]::after { content:"…"; }
 [data-business=blocked] .character[data-renderer="3d"]::after { content:"!"; }
+[data-state=pet]:not(.reduced-motion):not([data-business=waiting]):not([data-business=blocked]) .character[data-renderer="3d"]::after {
+  animation:pat-heart .84s ease-out both;
+}
+@keyframes pat-heart {
+  0% { opacity:0; translate:0 2px; }
+  24%, 55% { opacity:1; translate:0 0; }
+  100% { opacity:0; translate:0 -4px; }
+}

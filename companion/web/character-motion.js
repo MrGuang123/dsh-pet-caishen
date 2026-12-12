@@ -1,7 +1,9 @@
+export const RESTING_SMILE = 0.70;
+
 /** Convert visual state to playback without owning any DSH task facts. */
 export function characterMotion({ state, business, patId, celebrationId, reducedMotion }) {
   if (state === 'pet' && patId) {
-    return { clip: 'pet', key: `pet:${patId}`, mode: reducedMotion ? 'still' : 'once', sample: 0.34 };
+    return { clip: 'pet', key: `pet:${patId}`, mode: reducedMotion ? 'still' : 'once', sample: 0.46 };
   }
   if (business === 'ready' && celebrationId) {
     return { clip: 'celebrate', key: `celebrate:${celebrationId}`, mode: reducedMotion ? 'still' : 'once', sample: 0 };
@@ -15,8 +17,12 @@ export function characterMotion({ state, business, patId, celebrationId, reduced
 /** Fit one blink into the existing idle animation without scheduling extra frames. */
 export function characterBlink({ clip, mode }, time) {
   if (clip === 'sleep') return 1;
-  if (clip !== 'idle' || mode !== 'periodic') return 0;
-  const start = 1.32;
-  const end = 1.61;
-  return Math.max(0, Math.min(1, (time - start) / 0.075, (end - time) / 0.13));
+  if (clip === 'pet') {
+    if (mode === 'still') return 0.95;
+    const smile = Math.max(0, Math.min(1, (time - 0.07) / 0.23, (0.81 - time) / 0.27));
+    return RESTING_SMILE + (0.99 - RESTING_SMILE) * smile;
+  }
+  if (clip !== 'idle' || mode !== 'periodic') return RESTING_SMILE;
+  const blink = Math.max(0, Math.min(1, (time - 1.32) / 0.075, (1.61 - time) / 0.13));
+  return RESTING_SMILE + (1 - RESTING_SMILE) * blink;
 }

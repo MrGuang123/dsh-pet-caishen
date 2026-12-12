@@ -291,14 +291,16 @@ async function returnToLastSession() {
 }
 
 async function interact() {
-  if (Date.now() - lastPat < 1200) return;
-  lastPat = Date.now();
+  const now = Date.now();
+  if (now - lastPat < 1200) return;
+  lastPat = now;
+  const duration = $('#character').dataset.renderer === '3d' ? 920 : 1900;
   companion.dataset.gesture = ['wave','hat','stretch'][patSequence++ % 3];
-  lastInteraction = Date.now();
-  petUntil = Date.now() + 1900;
+  lastInteraction = now;
+  petUntil = now + duration;
   render();
   if (!['waiting','blocked','ready'].includes(activityStatus())) showBubble(['掌柜，今天也一起好好开工。', '收到摸摸，财气 +1。', '阿财在呢，有事尽管招呼。'][Math.floor(Math.random() * 3)]);
-  setTimeout(render, 2000);
+  setTimeout(render, duration + 30);
   try {
     await request('/api/action', { type: 'interact' });
   } catch {

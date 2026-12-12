@@ -1,6 +1,7 @@
 import {
-  AnimationMixer, Box3, DirectionalLight, Group, HemisphereLight, LoopOnce, LoopRepeat, NeutralToneMapping,
-  OrthographicCamera, Scene, Vector3, WebGLRenderer,
+  AnimationMixer, Box3, DataTexture, DirectionalLight, EquirectangularReflectionMapping, FloatType, Group,
+  HemisphereLight, LoopOnce, LoopRepeat, NeutralToneMapping, OrthographicCamera, PMREMGenerator, RGBAFormat,
+  Scene, Vector3, WebGLRenderer,
 } from './vendor/three/three.module.js';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { characterBlink, characterMotion } from './character-motion.js';
@@ -11,6 +12,37 @@ const TURN_DURATION = 0.26;
 const IDLE_INTERVAL_MS = 8000;
 const MAX_DEVICE_SCALE = 2;
 const REQUIRED_CLIPS = ['idle', 'counting', 'pet', 'sleep', 'celebrate'];
+
+/** Bake broad studio reflections once, with no visible background. */
+function studioReflection(renderer) {
+  const width = 128;
+  const height = 64;
+  const pixels = new Float32Array(width * height * 4);
+  const softbox = new Vector3(-0.45, 0.62, 0.72).normalize();
+  const bounce = new Vector3(0.68, 0.20, 0.71).normalize();
+  const direction = new Vector3();
+  for (let row = 0; row < height; row++) {
+    const latitude = ((row + 0.5) / height - 0.5) * Math.PI;
+    for (let column = 0; column < width; column++) {
+      const longitude = ((column + 0.5) / width - 0.5) * 2 * Math.PI;
+      direction.set(Math.cos(longitude) * Math.cos(latitude), Math.sin(latitude), Math.sin(longitude) * Math.cos(latitude));
+      const white = 0.30 + 0.16 * direction.y
+        + 2.9 * Math.max(0, direction.dot(softbox)) ** 10
+        + 1.15 * Math.max(0, direction.dot(bounce)) ** 7;
+      pixels.set([white, white, white, 1], (row * width + column) * 4);
+    }
+  }
+  const source = new DataTexture(pixels, width, height, RGBAFormat, FloatType);
+  source.mapping = EquirectangularReflectionMapping;
+  source.needsUpdate = true;
+  const pmrem = new PMREMGenerator(renderer);
+  try {
+    return pmrem.fromEquirectangular(source);
+  } finally {
+    source.dispose();
+    pmrem.dispose();
+  }
+}
 
 function releaseModel(model) {
   if (!model) return;
@@ -35,7 +67,7 @@ function releaseModel(model) {
 export async function createCharacter3D(container, { signal, onFailure, initialState }) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');
-  let renderer, model, mixer, observer;
+  let renderer, model, mixer, observer, reflection;
   let frameTimer, restTimer, lastFrame;
   let disposed = false;
   let visible = false;
@@ -67,6 +99,7 @@ export async function createCharacter3D(container, { signal, onFailure, initialS
     mixer?.stopAllAction();
     if (model) mixer?.uncacheRoot(model);
     releaseModel(model);
+    reflection?.dispose();
     renderer?.dispose();
     if (renderer && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
     canvas.remove();
@@ -206,11 +239,16 @@ export async function createCharacter3D(container, { signal, onFailure, initialS
     if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw new Error('阿财的 3D 模型尺寸无效');
     model.position.sub(center);
     pivot.add(model);
-    scene.add(pivot, new HemisphereLight(0xfff4e4, 0xc8b7ac, 1.65));
-    const key = new DirectionalLight(0xffedda, 2.2);
-    key.position.set(-2, 3, 4);
-    const fill = new DirectionalLight(0xeaf1ff, 0.8);
-    fill.position.set(2, 1.2, -2);
+    if (renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float')) {
+      reflection = studioReflection(renderer);
+      scene.environment = reflection.texture;
+      scene.environmentIntensity = 0.85;
+    }
+    scene.add(pivot, new HemisphereLight(0xf7f9ff, 0xe1d8ca, 0.95));
+    const key = new DirectionalLight(0xfffaf4, 1.85);
+    key.position.set(-1.8, 2.6, 3.8);
+    const fill = new DirectionalLight(0xf1f6ff, 0.65);
+    fill.position.set(2, 1.2, 2.5);
     scene.add(key, fill);
     camera.position.set(0, 0.20, 3);
     camera.lookAt(0, 0, 0);
