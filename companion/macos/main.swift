@@ -165,8 +165,10 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
         webView.load(URLRequest(url: configuration.entryURL, cachePolicy: .reloadIgnoringLocalCacheData))
         globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in self?.updatePointerPassthrough() }
         localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in self?.updatePointerPassthrough(); return event }
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        let workspaceNotifications = NSWorkspace.shared.notificationCenter
+        workspaceNotifications.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
+        workspaceNotifications.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
+        workspaceNotifications.addObserver(self, selector: #selector(screensChanged), name: NSWorkspace.screensDidWakeNotification, object: nil)
         armReadyTimeout()
         lifecycleTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in self?.checkParent() }
         healthTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in self?.checkHealth() }
@@ -191,7 +193,8 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
     }
 
     private func makeWindow() {
-        panel = CompanionPanel(contentRect: NSRect(origin: initialOrigin(), size: viewport), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        let origin = initialOrigin()
+        panel = CompanionPanel(contentRect: NSRect(origin: origin, size: viewport), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.title = "阿财"
         panel.acceptsMouseMovedEvents = true
         panel.level = .floating
@@ -222,7 +225,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
         panel.contentView = webView
-        panel.setFrameOrigin(clampedOrigin(panel.frame.origin))
+        panel.place(at: origin, clampedBy: clampedOrigin)
     }
 
     private func makeStatusMenu() {
@@ -252,7 +255,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
     }
 
     private func show() {
-        panel.setFrameOrigin(clampedOrigin(panel.frame.origin))
+        restorePosition()
         panel.orderFrontRegardless()
         reportPageVisibility()
         visibilityItem.title = "收起阿财"
@@ -329,7 +332,8 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
         let point = NSEvent.mouseLocation
         let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) ?? NSScreen.main
         guard let screen else { return }
-        panel.setFrameOrigin(clampedOrigin(NSPoint(x: screen.visibleFrame.maxX - viewport.width - 20, y: screen.visibleFrame.minY + 16)))
+        let origin = NSPoint(x: screen.visibleFrame.maxX - viewport.width - 20, y: screen.visibleFrame.minY + 16)
+        panel.place(at: clampedOrigin(origin))
         savePosition(); show()
     }
     private func reportPageVisibility() {
@@ -415,7 +419,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
             dragTop = top
             dragBottom = bottom
             if drag != nil { updateDrag() }
-            else { panel.setFrameOrigin(clampedOrigin(panel.frame.origin)) }
+            else { restorePosition() }
             savePosition()
             reportScreenBounds()
         case "hit-zones":
@@ -470,10 +474,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
         let wasMoving = gesture.moved
         let point = gesture.origin(at: NSEvent.mouseLocation)
         drag = gesture
-        if let point {
-            let origin = clampedOrigin(point)
-            if origin != panel.frame.origin { panel.setFrameOrigin(origin) }
-        }
+        if let point { panel.place(at: clampedOrigin(point)) }
         if gesture.moved && !wasMoving { reportDrag(gesture, phase: "move") }
     }
 
@@ -497,11 +498,11 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
             if let screen {
                 let mid = panel.frame.minX + (dragLeft + dragRight) / 2
                 let x = mid < screen.visibleFrame.midX ? screen.visibleFrame.minX - dragLeft + 8 : screen.visibleFrame.maxX - dragRight - 8
-                panel.setFrameOrigin(clampedOrigin(NSPoint(x: x, y: panel.frame.minY)))
+                panel.place(at: clampedOrigin(NSPoint(x: x, y: panel.frame.minY)))
             }
         }
         reportDrag(gesture, phase: "end", cancelled: cancelled)
-        savePosition()
+        if gesture.moved { savePosition() }
         updatePointerPassthrough()
     }
 
@@ -516,12 +517,19 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
     }
 
     func windowDidMove(_ notification: Notification) {
-        if drag == nil { savePosition() }
         reportScreenBounds()
+        // AppKit can move the panel after a screen notification. Recheck after
+        // its frame update has finished, including moves initiated by us.
+        guard drag == nil, panel.isVisible, !sleeping, panel.wasMovedExternally else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.panel.wasMovedExternally else { return }
+            self.restorePosition()
+        }
     }
 
     private func savePosition() {
-        defaults.set(["x": panel.frame.minX, "y": panel.frame.minY,
+        guard let origin = panel.preferredOrigin else { return }
+        defaults.set(["x": origin.x, "y": origin.y,
                       "contentLeft": dragLeft, "contentRight": dragRight,
                       "contentTop": dragTop, "contentBottom": dragBottom], forKey: positionKey)
     }
@@ -555,6 +563,11 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
                        y: CompanionGeometry.clampedY(proposed.y, screen: bounds, height: viewport.height, top: dragTop, bottom: dragBottom))
     }
 
+    private func restorePosition() {
+        guard drag == nil, !sleeping else { return }
+        panel.restorePosition(clampedBy: clampedOrigin)
+    }
+
     private func reportScreenBounds() {
         guard let panel, let webView else { return }
         guard let screen = screenFor(panel.frame.origin) else { return }
@@ -570,7 +583,7 @@ final class CompanionDelegate: NSObject, NSApplicationDelegate, WKScriptMessageH
 
     @objc private func screensChanged() {
         finishDrag(cancelled: true)
-        panel.setFrameOrigin(clampedOrigin(panel.frame.origin))
+        restorePosition()
         reportScreenBounds()
     }
 

@@ -4,6 +4,9 @@ import { mkdir, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
+const interactiveWindowSkip = process.platform !== "darwin" ? "macOS required" :
+  process.env.GITHUB_ACTIONS === "true" ? "requires an interactive WindowServer; verified separately on macOS" : false;
+
 async function checkSwift(t, source, extraSources = []) {
   await mkdir("build", { recursive: true });
   const directory = await mkdtemp("build/geometry-test-");
@@ -53,7 +56,7 @@ precondition(CompanionGeometry.clampedY(0, screen: small, height: height, top: t
 `);
 });
 
-test("AppKit preserves the content-clamped panel origin above and below the visible screen", { skip: process.platform !== "darwin" ? "macOS required" : process.env.GITHUB_ACTIONS === "true" ? "requires an interactive WindowServer; verified separately on macOS" : false }, async t => {
+test("AppKit preserves the content-clamped panel origin above and below the visible screen", { skip: interactiveWindowSkip }, async t => {
   await checkSwift(t, `
 import AppKit
 let app = NSApplication.shared
@@ -74,6 +77,42 @@ let lower = CompanionGeometry.clampedY(bounds.minY - 1000, screen: bounds, heigh
 panel.setFrameOrigin(NSPoint(x: bounds.midX - 210, y: lower))
 precondition(abs(panel.frame.minY - lower) < 0.01, "AppKit constrained the lower transparent area")
 precondition(abs(panel.frame.maxY - bottom - (bounds.minY + 8)) < 0.01)
+`, ["companion/macos/CompanionPanel.swift"]);
+});
+
+test("AppKit restores the preferred pet origin after temporary screen and window changes", { skip: interactiveWindowSkip }, async t => {
+  await checkSwift(t, `
+import AppKit
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory)
+guard let bounds = NSScreen.main?.visibleFrame else { exit(77) }
+let narrower = CGRect(x: bounds.minX, y: bounds.minY, width: bounds.width - 160, height: bounds.height)
+func clamp(_ origin: NSPoint, to screen: CGRect) -> NSPoint {
+    NSPoint(x: CompanionGeometry.clampedX(origin.x, screen: screen, left: 108, right: 319), y: origin.y)
+}
+let center = NSPoint(x: bounds.midX - 210, y: bounds.midY - 220)
+let rightEdge = clamp(NSPoint(x: bounds.maxX, y: center.y), to: bounds)
+let panel = CompanionPanel(contentRect: NSRect(origin: center, size: NSSize(width: 420, height: 440)), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+panel.isMovable = false
+panel.orderFrontRegardless()
+defer { panel.orderOut(nil) }
+
+panel.place(at: rightEdge)
+panel.restorePosition { clamp($0, to: narrower) }
+precondition(abs(panel.frame.minX - (rightEdge.x - 160)) < 0.01)
+precondition(panel.preferredOrigin == rightEdge && !panel.wasMovedExternally)
+panel.restorePosition { clamp($0, to: bounds) }
+precondition(abs(panel.frame.minX - rightEdge.x) < 0.01)
+
+panel.setFrameOrigin(center) // Simulate a frame change by AppKit after a wake notification.
+precondition(panel.wasMovedExternally && panel.preferredOrigin == rightEdge)
+panel.restorePosition { clamp($0, to: bounds) }
+precondition(abs(panel.frame.minX - rightEdge.x) < 0.01 && !panel.wasMovedExternally)
+
+panel.restorePosition { clamp($0, to: narrower) }
+panel.place(at: center) // A deliberate move while using the fallback screen wins.
+panel.restorePosition { clamp($0, to: bounds) }
+precondition(panel.preferredOrigin == center && abs(panel.frame.minX - center.x) < 0.01)
 `, ["companion/macos/CompanionPanel.swift"]);
 });
 
