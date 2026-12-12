@@ -33,7 +33,7 @@
     "./icon": "./assets/acai.svg",
     "./package.json": "./package.json"
   },
-  "files": ["lib", "companion", "native", "scripts", "assets", "cordis.patch.yml", "locale", "README.md", "LICENSE", "CHANGELOG.md", "docs"],
+  "files": ["lib", "companion", "native", "scripts", "assets/acai.svg", "assets/models/acai-desktop.glb", "cordis.patch.yml", "locale", "README.md", "LICENSE", "CHANGELOG.md", "docs"],
   "dsh": {
     "manifestVersion": 1,
     "bundle": { "patch": "./cordis.patch.yml" },

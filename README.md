@@ -1,19 +1,19 @@
 # 阿财 · DSH 财神桌面宠物
 
-阿财是一位红衣描金、脚踩祥云的小财神。DSH 工作时拨算盘，需要你拿主意时举牌，一轮任务结束时抱元宝作揖。首版使用独立的 macOS 透明悬浮窗口，切换到编辑器、浏览器或最小化 DSH 后仍能看到他。
+阿财是一位红衣描金、脚踩祥云的小财神。3D 阿财会在 DSH 工作时拨算盘，在需要你拿主意时亮出提醒，一轮任务结束时抱着元宝庆祝。独立的 macOS 透明悬浮窗口让阿财在切换应用或最小化 DSH 后仍然可见。
 
 中文名为「阿财」，拼音标识为 `acai`，英文显示名为 **Acai**。
 
-项目为第三方插件，与 [财神主题](https://github.com/MrGuang123/dsh-theme-caishen) 配套，也可独立使用。当前预发布版本 **0.2.0-rc.6**，适配 **DSH 0.2.2-rc.2、macOS 13+**。`engines.dsh` 覆盖 `0.2.1-rc.5` 起的整条 0.2.x，避免 DSH 小版本升级时把插件整体判定为不兼容。安装包已包含 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译或安装 Xcode。Windows／Linux 暂不支持桌面宠物；0.3 及以上尚未验证。
+项目为第三方插件，也可独立于主题使用。已发布的固定标签为 **`v0.2.0-rc.6`**。本工作树已接入 3D，适配目标为 **DSH 0.2.2-rc.2、macOS 13+**。`engines.dsh` 覆盖 `0.2.1-rc.5` 起的整条 0.2.x。安装包包含 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译。Windows／Linux 暂不支持桌面宠物，DSH 0.3 及以上尚未验证。[财神主题](https://github.com/MrGuang123/dsh-theme-caishen)
 
-![阿财当前形象 · 空闲状态演示](docs/screenshots/acai-preview.png)
+![3D 阿财 · 空闲状态演示](docs/screenshots/acai-preview.png)
 
-上图由当前版本的角色与界面代码直接截取，展示阿财的空闲形象；演示不代表真实 DSH 任务状态。原生运行时背景透明，不显示演示画布边框。
+上图截自工作树的浏览器演示，展示 3D 阿财的空闲形象。桌面版使用原生透明窗口。[原生截图与功能变化清单](docs/ARTWORK.md)
 
 ## 已实现
 
 - AppKit + WKWebView 原生透明悬浮窗，不依赖另一套 Electron。
-- 原创 SVG 阿财、运行／等待／本轮结束／问题／空闲／离线状态，以及摸头与打盹。
+- 实时 3D 阿财，工作时独立拨珠，待机时眨眼，打盹时闭眼。支持摸头、任务状态和多角度查看，3D 加载失败时自动显示备用形象。
 - 宿主侧真实 DSH 状态观察；完成依据 `turn/end` 原因，停止输出不会直接判为成功。
 - 点击任务气泡请求回到对应 DSH 会话，不代替用户审批或发送消息。
 - 点击主题「功德 +1」时，宠物可见的阿财会蹦一枚金币；不读取或修改功德计数。
@@ -25,13 +25,13 @@
 - 本地开工签；默认无声，无额外模型请求、遥测或远程素材。
 - 插件停用与宿主进程退出清理；原生窗口有父进程和本机健康监测。
 
-## 0.2 预发布版的 2D 增强
+## 3D 桌面角色与任务反馈
 
-本版新增按轮次绑定的任务气泡、多任务列表、单次庆祝与提醒消退、提醒分级／暂静 30 分钟、迷你／大字、动作变化、位置锁定／停靠／重置、可配置唤回字母、渲染恢复和最小诊断。快捷键修饰键保持 Control + Option + Command，可选 A–Z 或停用。3D 排在本阶段验收后。
+3D 角色使用本地 GLB 和随包的 Three.js。待机轻动后会停一会儿，工作时循环拨算盘，收起时暂停绘制。减少动画模式使用静态姿势。原有按轮提醒、多任务列表、暂静、迷你／大字、位置锁定／停靠／重置和快捷键都可继续使用。快捷键修饰键为 Control + Option + Command，可选 A–Z 或停用。
 
 气泡已改为圆角，移除底部「∨」尖角，短消息不再出现多余滚动条，长消息按需滚动。HTTP 状态为 v2，Native 握手为 5，安装包包含同步重建的原生程序。
 
-本版为预发布，整体 2D 阶段尚未完成全部实机验收；完整 DSH 界面流程、Intel、多屏、连续拖动等边界见 [验证记录](docs/VALIDATION.md)。既有稳定版仍为 0.1.0。
+3D 的实测环境和待验收设备见[验证记录](docs/VALIDATION.md)。本地可以用 `npm run start:macos` 演示，也可以把 `npm pack --ignore-scripts` 生成的 `.tgz` 绝对路径填入 DSH 的「添加插件」。
 
 ### 顶部拖动边界修复
 
@@ -77,7 +77,7 @@ dsh plugin --profile web add 'git+https://github.com/MrGuang123/dsh-pet-caishen.
 
 ### 使用、更新与卸载
 
-- 悬停阿财显示求签、返回刚才聊天和设置按钮；任务气泡可以打开对应任务。
+- 悬停阿财显示求签、返回刚才聊天、转个角度和设置按钮。任务气泡可以打开对应任务。
 - 拖动阿财调整位置；右键打开设置，可调整大小、安静模式和减少动画。
 - 菜单栏「财」、快捷键 `Control + Option + Command + A` 与 DSH 财运开关均可显示／收起。
 - 退出 DSH 后阿财跟随退出。暂时停用、卸载请使用 DSH 插件管理页。
@@ -122,13 +122,13 @@ npm run start:macos
 
 - [产品共识与范围](docs/PRODUCT.md)
 - [当前阶段需求与验收标准](docs/REQUIREMENTS.md)
-- [实施步骤与后续 3D 阶段](docs/IMPLEMENTATION_PLAN.md)
+- [实施步骤与 3D 接入](docs/IMPLEMENTATION_PLAN.md)
 - [架构与目录](docs/ARCHITECTURE.md)
 - [任务、提醒与设置契约](docs/STATE_CONTRACT.md)
 - [桥接协议](docs/PROTOCOL.md)
 - [开发与打包](docs/DEVELOPMENT.md)
 - [版本发布流程](docs/RELEASING.md)
 - [验证与已知边界](docs/VALIDATION.md)
-- [素材说明](docs/ARTWORK.md)
+- [3D 素材与功能变化清单](docs/ARTWORK.md)
 
 MIT License。

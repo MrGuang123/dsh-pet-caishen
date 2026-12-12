@@ -26,6 +26,8 @@ const celebrated = new Set();
 const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
 let previousSettings = "";
 let celebrationTimer;
+let celebrationId = null;
+let character;
 let taskSignature = "";
 let patSequence = 0;
 let lastPat = 0;
@@ -90,6 +92,21 @@ function visualState() {
   return status === 'idle' && Date.now() - lastInteraction > 180000 ? 'sleeping' : status;
 }
 
+function characterState() {
+  return {
+    state: companion.dataset.state,
+    business: companion.dataset.business,
+    patId: patSequence,
+    celebrationId,
+    reducedMotion: preferences.reducedMotion || systemMotion.matches,
+    visible: !suspended && !stage.hidden && !document.hidden && !companion.classList.contains('dragging'),
+  };
+}
+
+function syncCharacter() {
+  character?.update(characterState());
+}
+
 function render() {
   const state = visualState();
   companion.dataset.state = state;
@@ -106,10 +123,18 @@ function render() {
   renderTasks();
   const completionId = business === 'ready' && snapshot?.activity?.completion?.id;
   if (completionId && !celebrated.has(completionId) && !snapshot?.activity?.notificationPresented) {
-    celebrated.add(completionId); if (policy.effectiveMode !== 'quiet' && !suspended) companion.classList.add('celebrating');
-    clearTimeout(celebrationTimer); celebrationTimer = setTimeout(() => companion.classList.remove('celebrating'), 1800);
+    celebrated.add(completionId);
+    celebrationId = policy.effectiveMode !== 'quiet' && !suspended && !stage.hidden && !document.hidden ? completionId : null;
+    clearTimeout(celebrationTimer);
+    celebrationTimer = setTimeout(() => {
+      celebrationId = null;
+      companion.classList.remove('celebrating');
+      syncCharacter();
+    }, 2300);
   }
-  if (business !== 'ready') companion.classList.remove('celebrating');
+  if (!completionId || celebrationId !== completionId) celebrationId = null;
+  companion.classList.toggle('celebrating', Boolean(celebrationId));
+  syncCharacter();
   const connectionText = demo ? '演示模式 · 未代表真实任务' : isConnected() ? '已连接 DSH · 陪你一起开工' : 'DSH 暂未连接';
   $('#connection-text').textContent = connectionText;
   $('#demo-panel').hidden = !demo;
@@ -137,6 +162,7 @@ function applyPreferences(next) {
   if (!wasQuiet && resolveNotificationPolicy(preferences, Date.now()).effectiveMode === 'quiet') dismissBubble();
   const nativeSettings = JSON.stringify({ type: 'settings', positionLocked: preferences.positionLocked, dockEdge: preferences.dockEdge, shortcutKey: preferences.shortcutKey });
   if (nativeSettings !== previousSettings) { previousSettings = nativeSettings; bridge(JSON.parse(nativeSettings)); }
+  syncCharacter();
   clampBrowserPosition(); scheduleZones();
 }
 
@@ -412,7 +438,7 @@ function clampBrowserPosition() {
 attachPetDrag({
   pet, events: window, native, bridge, isLocked: () => preferences.positionLocked,
   onStart: () => { lastInteraction = Date.now(); },
-  onDragging: (active) => { companion.classList.toggle('dragging', active); scheduleZones(); },
+  onDragging: (active) => { companion.classList.toggle('dragging', active); syncCharacter(); scheduleZones(); },
   onClick: interact,
   onBrowserMove: (dx, dy) => {
     if (preferences.positionLocked) return;
@@ -428,6 +454,7 @@ $('#menu-toggle').addEventListener('click', () => setMenu(settings.hidden));
 $('#menu-close').addEventListener('click', () => { setMenu(false); $('#menu-toggle').focus(); });
 $('#status').addEventListener('click', () => { setMenu(false); dismissBubble(); $('#onboarding').hidden = true; $('#tasks').hidden = !$('#tasks').hidden; render(); scheduleZones(); });
 $('#fortune').addEventListener('click', fortune);
+$('#rotate-view').addEventListener('click', () => character?.rotate());
 $('#return-session').addEventListener('click', returnToLastSession);
 $('#open-session').addEventListener('click', () => openSession());
 $('#bubble-open').addEventListener('click', () => openSession(bubbleTarget));
@@ -440,6 +467,7 @@ $('#hide').addEventListener('click', () => {
   dismissBubble();
   if (native) bridge({ type: 'hide' });
   else { stage.hidden = true; $('#restore').hidden = false; }
+  syncCharacter();
   scheduleZones();
 });
 $('#restore').addEventListener('click', () => { stage.hidden = false; $('#restore').hidden = true; render(); });
@@ -511,16 +539,26 @@ $('#help-close').addEventListener('click', () => { $('#onboarding').hidden = tru
 $('#diagnostics').addEventListener('click', async () => { try { const data = await request('/api/diagnostics'); $('#diagnostic-text').textContent = JSON.stringify(data, null, 2); $('#diagnostic-panel').hidden = false; scheduleZones(); } catch(error) { showError(error.message); } });
 $('#copy-diagnostics').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#diagnostic-text').textContent); $('#copy-diagnostics').textContent = '已复制'; } catch { showError('暂时无法复制，可选中以上诊断文字手动复制。'); } });
 systemMotion.addEventListener('change', () => applyPreferences(preferences));
-addEventListener('acai-visibility', event => { suspended = event.detail !== true; companion.classList.toggle('suspended', suspended); if (!suspended) { clearTimeout(window.__acaiPollTimer); void poll(); } });
+document.addEventListener('visibilitychange', syncCharacter);
+addEventListener('pagehide', (event) => { if (!event.persisted) character?.dispose(); });
+addEventListener('acai-visibility', event => {
+  suspended = event.detail !== true;
+  companion.classList.toggle('suspended', suspended);
+  syncCharacter();
+  if (!suspended) { clearTimeout(window.__acaiPollTimer); void poll(); }
+});
 addEventListener('acai-shortcut', event => { $('#shortcut-state').textContent = event.detail === 'registered' ? '快捷键可用' : event.detail === 'disabled' ? '快捷键已停用，菜单栏仍可唤回' : '快捷键冲突，请更换字母；菜单栏仍可唤回'; });
 
-try {
-  await mountCharacter($('#character'));
-} catch (error) {
-  $('#character').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160"><circle cx="80" cy="80" r="55" fill="#b44030"/><text x="80" y="100" text-anchor="middle" font-size="56" fill="#fff1c1">财</text></svg>';
-  showBubble('角色素材暂不可用，已显示备用形象。', { duration: 15000 });
-}
 applyPreferences(preferences);
 render();
+character = await mountCharacter($('#character'), {
+  initialState: characterState,
+  onMode(mode) {
+    $('#rotate-view').hidden = mode !== '3d';
+    $('#appearance-status').hidden = mode !== 'fallback';
+    scheduleZones();
+  },
+});
+syncCharacter();
 bridge({ type: 'ready' });
 poll();

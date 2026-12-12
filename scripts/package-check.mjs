@@ -14,6 +14,10 @@ for (const path of ["package.json", "lib/index.js", "lib/client.js", "lib/dsh-ad
 }
 for (const path of paths) {
   if (/(^|\/)(\.git|node_modules|\.module-cache|\.env)(\/|$)/.test(path) || /^(output|build)\//.test(path)) throw new Error(`不应发布 ${path}`);
+  if (path.startsWith("assets/models/") && path !== "assets/models/acai-desktop.glb") throw new Error(`不应发布模型源文件 ${path}`);
+}
+for (const path of ["assets/models/acai-desktop.glb", "companion/web/character-3d.js", "companion/web/vendor/three/LICENSE", "companion/web/vendor/three/three.module.js", "companion/web/vendor/three/examples/jsm/loaders/GLTFLoader.js"]) {
+  if (!paths.includes(path)) throw new Error(`安装包缺少 3D 运行资源 ${path}`);
 }
 if (process.platform === "darwin") {
   const binary = "native/Acai.app/Contents/MacOS/Acai";

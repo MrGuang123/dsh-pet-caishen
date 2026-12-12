@@ -13,7 +13,7 @@ dsh-pet-caishen/
 ├── companion/
 │   ├── macos/              # AppKit NSPanel + WKWebView
 │   └── web/                # 共享角色、动效、交互与设置
-├── assets/                 # 自制矢量角色／插件图标
+├── assets/                 # 3D GLB、备用矢量形象和插件图标
 ├── locale/                 # 插件管理页文案
 ├── native/                 # 跟踪的双架构分发 App 与源码／文件摘要
 ├── scripts/                # 本地演示、原生构建、客户端打包、包检查

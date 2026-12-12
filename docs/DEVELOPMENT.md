@@ -1,10 +1,10 @@
 # 开发与打包
 
-新增工作先对照 [产品范围](PRODUCT.md)、[需求与验收标准](REQUIREMENTS.md) 和 [实施计划](IMPLEMENTATION_PLAN.md)。当前规划为 2D 体验增强；3D 排在其验收后的阶段。实现状态见验证记录，协议文档按工作树同步，发布说明在实际发布时更新。数据边界与迁移见 [STATE_CONTRACT.md](STATE_CONTRACT.md)。
+新增工作先对照[产品范围](PRODUCT.md)、[需求与验收标准](REQUIREMENTS.md)和[实施计划](IMPLEMENTATION_PLAN.md)。3D 接入情况见[素材说明](ARTWORK.md)。协议文档按工作树同步，发布说明在实际发布时更新。数据边界与迁移见 [STATE_CONTRACT.md](STATE_CONTRACT.md)。
 
 ## 工具与命令
 
-Node.js 22+；macOS 原生构建使用 `xcrun swiftc`、AppKit、WebKit、Carbon 与 `codesign`。无 npm 安装脚本、运行依赖或远程字体。
+本地开发需要 Node.js 22+。macOS 原生构建使用 `xcrun swiftc`、AppKit、WebKit、Carbon 与 `codesign`。网页运行时所需的 Three.js 模块随安装包提供，使用时直接加载本地 GLB。
 
 ```bash
 npm run build:client
@@ -44,7 +44,8 @@ lib/client/
 
 | 修改 | 文件 |
 | --- | --- |
-| 人物和道具 | `assets/acai.svg`、`companion/web/character.js` |
+| 3D 模型、渲染与备用形象 | `assets/models/acai-desktop.glb`、`companion/web/character-3d.js`、`companion/web/character.js`、`assets/acai.svg` |
+| 角色状态对应的片段 | `companion/web/character-motion.js` |
 | 动作、气泡、设置 | `companion/web/styles.css`、`app.js` |
 | 原生窗口、鼠标穿透、全局快捷键 | `companion/macos/main.swift` |
 | 宿主任务投影 | `lib/dsh-adapter.js` |

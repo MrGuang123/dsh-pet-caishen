@@ -707,7 +707,7 @@ body.preview {
 .demo-panel {
   position:absolute;
   left:50%;
-  top:101px;
+  top:90px;
   transform:translateX(-50%);
   width:290px;
   max-width:calc(100vw - 68px);
@@ -1109,3 +1109,45 @@ select{font:inherit;color:var(--ink);background:var(--paper-deep);border:1px sol
 [data-state=pet][data-gesture=hat] .hat{transform-origin:160px 110px;animation:hat-wiggle 1.2s ease-in-out 1}
 [data-state=pet][data-gesture=stretch] .arm-left{animation:none;transform:rotate(25deg)}
 [data-state=pet][data-gesture=stretch] .arm-right{animation:none;transform:rotate(-25deg)}
+
+.character canvas {
+  display:block;
+  width:100%;
+  height:100%;
+}
+.character-seal {
+  display:grid;
+  place-items:center;
+  width:68%;
+  height:65%;
+  margin:18% auto 0;
+  border-radius:50%;
+  background:var(--red);
+  color:#fff1c1;
+  font-size:calc(var(--pet-size) * .33);
+}
+[data-state=offline] .character canvas {
+  filter:saturate(.65);
+}
+[data-business=waiting] .character[data-renderer="3d"]::after,
+[data-business=blocked] .character[data-renderer="3d"]::after,
+[data-state=sleeping] .character[data-renderer="3d"]::after,
+[data-state=pet] .character[data-renderer="3d"]::after {
+  position:absolute;
+  top:40%;
+  right:8%;
+  min-width:19px;
+  padding:2px 5px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--paper);
+  color:var(--red);
+  font-size:11px;
+  font-weight:700;
+  line-height:1.25;
+  box-shadow:0 2px 7px #50301914;
+}
+[data-state=sleeping] .character[data-renderer="3d"]::after { content:"Zz"; color:var(--ink); }
+[data-state=pet] .character[data-renderer="3d"]::after { content:"♥"; }
+[data-business=waiting] .character[data-renderer="3d"]::after { content:"…"; }
+[data-business=blocked] .character[data-renderer="3d"]::after { content:"!"; }

@@ -76,7 +76,7 @@ sessions 是相同结构的当前存活 root 列表；断连时为空。activity
 
 | type | 数据 | 用途 |
 | --- | --- | --- |
-| ready | 无 | 角色或静态备用形象已可交互 |
+| ready | 无 | 3D 角色或备用形象已可交互 |
 | settings | positionLocked、dockEdge、shortcutKey | 原生交互设置；shortcutKey 为 A–Z 或 null，修饰键固定 ⌃⌥⌘ |
 | reset-position | 无 | 移回鼠标所在可用屏幕 |
 | retry-renderer | 无 | 明确重试页面 |
@@ -88,6 +88,8 @@ sessions 是相同结构的当前存活 root 列表；断连时为空。activity
 | drag-bounds | left、right、top、bottom | 角色、状态条、悬停按钮在视口中的真实范围；上下坐标从视口顶部起算 |
 
 Native 注入 `__ACAI_NATIVE__`，回传 acai-drag `{id,phase,moved,cancelled}`、acai-screen `{left,right,top,bottom}`（屏幕可用区域与视口的交集）、acai-visibility 布尔值及 acai-shortcut 状态。网页隐藏／休眠时暂停动画并降低轮询；仍保持宿主状态与生命周期检测。
+
+网页从同一授权 loopback 来源读取 3D 模块和预置 GLB，嵌入贴图使用页面生成的 blob URL。观察角度和动画调度在渲染器内处理，沿用现有显隐、拖动和任务消息。
 
 拖动继续用 AppKit 全局鼠标坐标与按下时窗口原点作为固定锚点，5pt 阈值，不累加网页位移、不乘 Retina 倍率。四边按角色及控件实际范围约束，透明留白可移出屏幕；气泡和设置根据可用区域向内调整。只在手势中启动 60Hz common-mode 定时器兜底松手；静止时用鼠标事件更新穿透。边界回传去重。可选停靠只在真实移动后的正常松手执行，点击与取消均不吸边。
 

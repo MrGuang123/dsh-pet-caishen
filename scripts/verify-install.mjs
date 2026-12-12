@@ -31,6 +31,9 @@ try {
     run('codesign', ['--verify', '--strict', '--all-architectures', join(installed, 'native/Acai.app')]);
   }
   for (const path of ['lib/client.js', 'cordis.patch.yml', 'locale/zh.json', 'assets/acai.svg', 'companion/web/drag.js']) await access(join(installed, path));
+  const model = await readFile(join(installed, 'assets/models/acai-desktop.glb'));
+  assert.equal(model.subarray(0, 4).toString(), 'glTF');
+  await import(pathToFileURL(join(installed, 'companion/web/character-3d.js')));
   console.log(`Clean package install verified: ${pkg.version}, bundled companion selected without build/, no install scripts or downloads.`);
 } finally {
   await rm(temporary, { recursive: true, force: true });

@@ -39,6 +39,22 @@ test("loopback API requires credential and login removes the token from navigati
   assert.equal(denied.status, 401);
 });
 
+test("3D modules and the optimized model are authenticated local resources", async t => {
+  const { bridge, request } = await fixture(t);
+  const modelPath = "assets/models/acai-desktop.glb";
+  assert.equal((await fetch(bridge.baseURL + modelPath)).status, 401);
+  const model = await request(modelPath);
+  assert.equal(model.status, 200);
+  assert.equal(model.headers.get("content-type"), "model/gltf-binary");
+  assert.equal(Buffer.from(await model.arrayBuffer()).subarray(0, 4).toString(), "glTF");
+  assert.equal((await request("assets/models/caishen1.glb")).status, 404);
+  const loader = await request("vendor/three/examples/jsm/loaders/GLTFLoader.js");
+  assert.equal(loader.status, 200);
+  assert.match(loader.headers.get("content-type"), /javascript/);
+  assert.match(await loader.text(), /class GLTFLoader/);
+  assert.match((await request("/")).headers.get("content-security-policy"), /script-src 'self';/);
+});
+
 test("cross-origin mutations, DNS rebinding and overlarge requests are rejected", async t => {
   const { bridge, request } = await fixture(t);
   assert.equal((await request("api/preferences", { quiet: true }, { origin: "https://attacker.invalid" })).status, 403);

@@ -1,0 +1,242 @@
+import {
+  AnimationMixer, Box3, DirectionalLight, Group, HemisphereLight, LoopOnce, LoopRepeat, NeutralToneMapping,
+  OrthographicCamera, Scene, Vector3, WebGLRenderer,
+} from './vendor/three/three.module.js';
+import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { characterBlink, characterMotion } from './character-motion.js';
+
+const MODEL_URL = '/assets/models/acai-desktop.glb';
+const TURN_STEP = Math.PI / 3;
+const TURN_DURATION = 0.26;
+const IDLE_INTERVAL_MS = 8000;
+const MAX_DEVICE_SCALE = 2;
+const REQUIRED_CLIPS = ['idle', 'counting', 'pet', 'sleep', 'celebrate'];
+
+function releaseModel(model) {
+  if (!model) return;
+  const materials = new Set();
+  const textures = new Set();
+  model.traverse((object) => {
+    if (!object.isMesh) return;
+    object.geometry.dispose();
+    object.skeleton?.dispose();
+    for (const material of [object.material].flat()) materials.add(material);
+  });
+  for (const material of materials) {
+    for (const value of Object.values(material)) if (value?.isTexture) textures.add(value);
+    material.dispose();
+  }
+  for (const texture of textures) {
+    texture.image?.close?.();
+    texture.dispose();
+  }
+}
+
+export async function createCharacter3D(container, { signal, onFailure, initialState }) {
+  const canvas = document.createElement('canvas');
+  canvas.setAttribute('aria-hidden', 'true');
+  let renderer, model, mixer, observer;
+  let frameTimer, restTimer, lastFrame;
+  let disposed = false;
+  let visible = false;
+  let reducedMotion = false;
+  let motion, action;
+  let width = 0, height = 0;
+  let angle = 0.12, targetAngle = angle;
+  let turn;
+  const eyes = [];
+
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 10);
+  const pivot = new Group();
+  const size = new Vector3();
+  const center = new Vector3();
+
+  function pause() {
+    clearTimeout(frameTimer);
+    clearTimeout(restTimer);
+    frameTimer = restTimer = lastFrame = undefined;
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    pause();
+    observer?.disconnect();
+    canvas.removeEventListener('webglcontextlost', failed);
+    mixer?.stopAllAction();
+    if (model) mixer?.uncacheRoot(model);
+    releaseModel(model);
+    renderer?.dispose();
+    if (renderer && !renderer.getContext().isContextLost()) renderer.forceContextLoss();
+    canvas.remove();
+  }
+
+  function failed() {
+    if (disposed) return;
+    dispose();
+    onFailure();
+  }
+
+  function drawer() {
+    const blink = characterBlink(motion, action.time);
+    for (const { influences, index } of eyes) influences[index] = blink;
+    pivot.rotation.y = angle;
+    renderer.render(scene, camera);
+  }
+
+  function scheduleFrame() {
+    if (disposed || !visible || !width || !height || frameTimer !== undefined) return;
+    const frameInterval = motion?.mode === 'periodic' && !turn ? 1000 / 15 : 1000 / 24;
+    const delay = lastFrame === undefined ? 0 : Math.max(0, frameInterval - (performance.now() - lastFrame));
+    frameTimer = setTimeout(drawFrame, delay);
+  }
+
+  function drawFrame() {
+    frameTimer = undefined;
+    if (disposed || !visible) return;
+    try {
+      const now = performance.now();
+      const delta = lastFrame === undefined ? 0 : Math.min(0.1, (now - lastFrame) / 1000);
+      lastFrame = now;
+      mixer.update(delta);
+      if (turn) {
+        turn.progress = Math.min(1, turn.progress + delta / TURN_DURATION);
+        const ease = 1 - (1 - turn.progress) ** 3;
+        angle = turn.from + (targetAngle - turn.from) * ease;
+        if (turn.progress === 1) turn = undefined;
+      }
+      drawer();
+      if (action?.isRunning() || turn) scheduleFrame();
+      else {
+        lastFrame = undefined;
+        if (motion.mode === 'periodic') {
+          clearTimeout(restTimer);
+          restTimer = setTimeout(() => {
+            restTimer = undefined;
+            if (!disposed && visible && motion.mode === 'periodic') {
+              action.reset().play();
+              scheduleFrame();
+            }
+          }, IDLE_INTERVAL_MS);
+        }
+      }
+    } catch {
+      failed();
+    }
+  }
+
+  function resize() {
+    const nextWidth = container.clientWidth;
+    const nextHeight = container.clientHeight;
+    if (!nextWidth || !nextHeight) return;
+    const scale = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_SCALE);
+    if (width === nextWidth && height === nextHeight && renderer.getPixelRatio() === scale) return;
+    width = nextWidth;
+    height = nextHeight;
+    const aspect = width / height;
+    // Fit the cloud base and leave space above the hat for the celebration jump.
+    const halfHeight = Math.max(size.y * 0.56, Math.max(size.x, size.z) * 0.57 / aspect);
+    camera.left = -halfHeight * aspect;
+    camera.right = halfHeight * aspect;
+    camera.top = halfHeight + size.y * 0.018;
+    camera.bottom = -halfHeight + size.y * 0.018;
+    camera.updateProjectionMatrix();
+    renderer.setDrawingBufferSize(width, height, scale);
+    scheduleFrame();
+  }
+
+  function update(state) {
+    if (disposed) return;
+    const next = characterMotion(state);
+    const changed = !motion || motion.key !== next.key || motion.mode !== next.mode;
+    const becomingVisible = state.visible && !visible;
+    visible = state.visible;
+    reducedMotion = state.reducedMotion;
+    if (!visible || changed || becomingVisible) pause();
+    if (reducedMotion && turn) {
+      turn = undefined;
+      angle = targetAngle;
+    }
+    if (changed) {
+      motion = next;
+      mixer.stopAllAction();
+      action = mixer.clipAction(next.clip);
+      action.reset();
+      action.setLoop(next.mode === 'loop' ? LoopRepeat : LoopOnce, next.mode === 'loop' ? Infinity : 1);
+      action.clampWhenFinished = true;
+      action.play();
+      if (next.mode === 'still') {
+        action.time = action.getClip().duration * next.sample;
+        action.paused = true;
+        mixer.update(0);
+      }
+      container.dataset.animation = next.clip;
+      container.dataset.playback = next.mode;
+    }
+    if (visible && (changed || becomingVisible)) scheduleFrame();
+  }
+
+  try {
+    if (signal.aborted) throw new Error('阿财的 3D 形象加载已取消');
+    renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+    renderer.setClearColor(0, 0);
+    renderer.toneMapping = NeutralToneMapping;
+    renderer.debug.onShaderError = () => { throw new Error('阿财 3D 着色器无法运行'); };
+    const response = await fetch(MODEL_URL, { signal, credentials: 'same-origin' });
+    if (!response.ok) throw new Error('阿财的 3D 模型无法读取');
+    const data = await response.arrayBuffer();
+    if (signal.aborted) throw new Error('阿财的 3D 形象加载已取消');
+    const gltf = await new GLTFLoader().parseAsync(data, new URL('.', new URL(MODEL_URL, location.href)).href);
+    model = gltf.scene;
+    if (signal.aborted) throw new Error('阿财的 3D 形象加载已取消');
+    if (renderer.getContext().isContextLost()) throw new Error('阿财的 3D 上下文已失效');
+    if (!REQUIRED_CLIPS.every((name) => gltf.animations.some((clip) => clip.name === name))) {
+      throw new Error('阿财的 3D 动作不完整');
+    }
+    model.traverse((object) => {
+      const index = object.morphTargetDictionary?.Blink;
+      if (Number.isInteger(index)) eyes.push({ influences: object.morphTargetInfluences, index });
+    });
+    if (eyes.length !== 2) throw new Error('阿财的眼部动作不完整');
+    model.animations = gltf.animations;
+    const bounds = new Box3().setFromObject(model, true);
+    bounds.getCenter(center);
+    bounds.getSize(size);
+    if (!(size.x > 0 && size.y > 0 && size.z > 0)) throw new Error('阿财的 3D 模型尺寸无效');
+    model.position.sub(center);
+    pivot.add(model);
+    scene.add(pivot, new HemisphereLight(0xfff4e4, 0xc8b7ac, 1.65));
+    const key = new DirectionalLight(0xffedda, 2.2);
+    key.position.set(-2, 3, 4);
+    const fill = new DirectionalLight(0xeaf1ff, 0.8);
+    fill.position.set(2, 1.2, -2);
+    scene.add(key, fill);
+    camera.position.set(0, 0.20, 3);
+    camera.lookAt(0, 0, 0);
+
+    mixer = new AnimationMixer(model);
+    update(initialState());
+    resize();
+    if (visible && width && height) drawer();
+    container.replaceChildren(canvas);
+    canvas.addEventListener('webglcontextlost', failed);
+    observer = new ResizeObserver(resize);
+    observer.observe(container);
+  } catch (error) {
+    dispose();
+    throw error;
+  }
+
+  return {
+    update,
+    dispose,
+    rotate() {
+      if (disposed) return;
+      targetAngle += TURN_STEP;
+      if (reducedMotion || !visible) angle = targetAngle;
+      else turn = { from: angle, progress: 0 };
+      scheduleFrame();
+    },
+  };
+}
