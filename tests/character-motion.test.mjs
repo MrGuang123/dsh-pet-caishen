@@ -124,6 +124,9 @@ test('the packaged GLB is self-contained and has the clips required by the rende
   const gold = model.materials[goldIndex].pbrMetallicRoughness;
   assert.ok(gold.metallicFactor > 0.7 && gold.roughnessFactor < 0.4);
 
+  const rightPalm = model.nodes.find(node => node.name === 'Palm.R');
+  assert.ok(rightPalm.children.some(index => model.nodes[index].name === 'Right hand' && model.nodes[index].mesh !== undefined));
+
   const stow = model.animations.find(animation => animation.name === 'stow');
   function track(clip, node, path) {
     const { sampler } = clip.channels.find(channel => channel.target.node === node && channel.target.path === path);
