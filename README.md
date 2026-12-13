@@ -4,7 +4,7 @@
 
 中文名为「阿财」，拼音标识为 `acai`，英文显示名为 **Acai**。
 
-项目为第三方插件，可单独使用或搭配财神主题。已发布的固定标签为 **`v0.2.0-rc.6`**，适用于 `0.2.1-rc.5` 起的 DSH 0.2.x。当前工作树已接入 3D，并通过 DSH **0.3.0-rc.1** 的隔离验证，兼容改动待发布。安装包含适用于 **macOS 13+** 的 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译。Windows／Linux 暂不支持桌面宠物。[财神主题](https://github.com/MrGuang123/dsh-theme-caishen) · [验证记录](docs/VALIDATION.md)
+项目为第三方插件，可单独使用或搭配财神主题。**阿财 0.3.0** 使用 3D 角色，适配 DSH **0.3.0-rc.1**，同时支持 `0.2.1-rc.5` 起的 DSH 0.2.x。安装包含适用于 **macOS 13+** 的 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译。Windows／Linux 暂不支持桌面宠物。[财神主题](https://github.com/MrGuang123/dsh-theme-caishen) · [验证记录](docs/VALIDATION.md)
 
 ![3D 阿财 · 空闲状态演示](docs/screenshots/acai-preview.png)
 
@@ -57,7 +57,7 @@ DSH 0.2.2 按 `engines.dsh` 校验第三方组合包。阿财曾在 `0.2.2-rc.1`
 2. 填写以下完整地址，点击「安装」：
 
    ```text
-   git+https://github.com/MrGuang123/dsh-pet-caishen.git#v0.2.0-rc.6
+   git+https://github.com/MrGuang123/dsh-pet-caishen.git#v0.3.0
    ```
 
 3. 安装完成后点击「立即启用」，按 DSH 提示刷新或完全退出后重启。
@@ -65,12 +65,12 @@ DSH 0.2.2 按 `engines.dsh` 校验第三方组合包。阿财曾在 `0.2.2-rc.1`
 
 GitHub 地址必须能从本机访问；切换 npm 镜像不能替代 GitHub 下载。DSH 的安装方式见 [官方插件管理说明](https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/client/ui-plugin-manager/README.zh.md)。
 
-也可以在 [Releases](https://github.com/MrGuang123/dsh-pet-caishen/releases) 下载 `dsh-pet-caishen-0.2.0-rc.6.tgz`，在「添加插件」中填写该文件的绝对路径。Release 同时提供 `SHA256SUMS`。GitHub 自动生成的源码 ZIP 解压后，也可填写插件目录的绝对路径。
+也可以下载 `dsh-pet-caishen-0.3.0.tgz`，在「添加插件」中填写该文件的绝对路径。Release 同时提供 `SHA256SUMS`。GitHub 自动生成的源码 ZIP 解压后，也可填写插件目录的绝对路径。[阿财 v0.3.0](https://github.com/MrGuang123/dsh-pet-caishen/releases/tag/v0.3.0)
 
 使用已配置 CLI profile 的用户可以运行：
 
 ```bash
-dsh plugin --profile web add 'git+https://github.com/MrGuang123/dsh-pet-caishen.git#v0.2.0-rc.6'
+dsh plugin --profile web add 'git+https://github.com/MrGuang123/dsh-pet-caishen.git#v0.3.0'
 ```
 
 将 `web` 换成实际的 CLI profile 名称；桌面端用户建议直接使用插件页面。

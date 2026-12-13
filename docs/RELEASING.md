@@ -2,6 +2,8 @@
 
 版本在 `package.json` 定义。正常用户从固定 GitHub 标签安装；仓库跟踪 `native/Acai.app`，所以 GitHub 安装无需构建钩子、Xcode 或运行时下载。`build/` 与 `output/` 仍为本地生成物。
 
+插件版本独立于 DSH 宿主版本。正式发布使用 `v0.3.0` 这样的标签，兼容的小更新递增补丁号（如 `v0.3.1`），重大功能升级递增次版本号（如 `v0.4.0`）。
+
 1. 在 macOS 上修改版本、更新 CHANGELOG、README 安装地址和 `docs/RELEASE_NOTES.md`。
 2. 运行以下检查：
 

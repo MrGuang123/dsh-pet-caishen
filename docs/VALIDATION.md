@@ -1,5 +1,15 @@
 # 验证记录
 
+## 2026-12-13 · 阿财 v0.3.0 发版核验
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 离线测试与分发 | `npm run check`、`npm test`（102 项）、`check:native`、`check:package` 和 `check:install` 通过。重建 arm64／x86_64 通用程序，最低 macOS 13，Native 协议为 5，双架构签名和源码及二进制摘要校验通过。 |
+| 隔离真实 DSH | 在独立 profile 使用 DSH `0.3.0-rc.1` 的插件 CLI 离线安装 `dsh-pet-caishen-0.3.0.tgz`。组合树包含阿财，安装副本的原生摘要校验通过。 |
+| 浏览器加载 | 隔离 Chromium 加载安装副本，首页显示财运开关，桥接返回 HTTP 200，刷新后开关恢复。 |
+| 原生窗口 | 通过财运开关启动 Apple Silicon 原生悬浮窗，渲染器就绪后收起和唤回均通过。 |
+| 日常 DSH 完整安装 | 未执行。真实任务、返回聊天、Intel 实机和多屏实机待验收。 |
+
 ## 2026-12-13 · DSH 0.3.0-rc.1 兼容检查
 
 旧版本范围会使 DSH `0.3.0-rc.1` 跳过整个阿财组合包。只在临时安装副本放开范围后，浏览器收到了旧客户端脚本，财运开关仍无法挂载。新版把 `uiSession.sessionStatus` 拆成需要单独注入的服务。阿财改为优先订阅 `uiSession.pendingInteractions`，旧宿主使用原有状态表。公开源码仍提供现用的代理注册表、标题与问题投影、审批与提问 waterfall、导航和会话插槽。[官方发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) · [会话状态迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.2-rc.2/session-status-package/guide.zh.md)
