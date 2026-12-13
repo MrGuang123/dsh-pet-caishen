@@ -1,5 +1,19 @@
 # 验证记录
 
+## 2026-12-13 · DSH 0.3.0-rc.1 兼容检查
+
+旧版本范围会使 DSH `0.3.0-rc.1` 跳过整个阿财组合包。只在临时安装副本放开范围后，浏览器收到了旧客户端脚本，财运开关仍无法挂载。新版把 `uiSession.sessionStatus` 拆成需要单独注入的服务。阿财改为优先订阅 `uiSession.pendingInteractions`，旧宿主使用原有状态表。公开源码仍提供现用的代理注册表、标题与问题投影、审批与提问 waterfall、导航和会话插槽。[官方发布说明](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.1) · [会话状态迁移指南](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.3.0-rc.1/docs/upgrade-guide/v0.2.2-rc.2/session-status-package/guide.zh.md)
+
+新版侧栏会话按 `origin: side` 排除，普通分支仍可投影为任务。`agent/created` 监听器返回 `undefined`，让后续的串行监听继续执行。兼容声明保留原有 0.2.x 范围，新增 `>=0.3.0-rc.1 <0.3.1-0`。
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 离线测试与打包 | 102 项测试通过，覆盖前端新旧待交互状态源、代理创建监听和侧栏会话过滤。`check`、`check:package`、`check:install` 通过。 |
+| 隔离真实 DSH | `0.3.0-rc.1` 和 `0.2.2-rc.5` 均在独立 profile 加载打包后的插件副本。旧声明在 0.3 宿主的组合检查中被跳过，新声明正常加载。 |
+| 浏览器加载 | 两版 DSH 的真实 Chromium 页面均加载客户端脚本并显示单一财运开关。桥接请求返回 HTTP 200，刷新后客户端恢复工作。 |
+| 原生窗口 | Apple Silicon 上从 0.3.0-rc.1 的财运开关启动原生悬浮窗，WKWebView 报告渲染就绪，收起和唤回均通过。 |
+| 日常 DSH 完整安装 | 未执行。真实任务、审批／提问交互、返回历史聊天及 0.3 桌面 App 界面仍待端到端验证。 |
+
 ## 2026-12-12 · 右手拨算盘姿势
 
 - Blender 重新导入分发 GLB 后，逐帧检查了两秒拨珠循环。右手手背全程朝上，两次拨动的指尖轨迹与各自算珠方向一致。

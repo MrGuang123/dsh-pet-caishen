@@ -55,13 +55,13 @@ lib/client/
 
 ## DSH 契约
 
-当前实际核对版本 `0.2.2-rc.2`（并复核 `0.2.1-rc.5` 契约一致），本轮发布标签为 `v0.2.0-rc.6`；`engines.dsh` 为 `>=0.2.1-rc.5 <0.3.0-0`。`npm run check` 会拒绝只覆盖单个 rc 的范围。客户端不是另一份 React bundle，而是使用宿主 `window.__ModuleLoader__` 和宿主 React。
+工作树的 `engines.dsh` 为 `>=0.2.1-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.3.1-0`。`npm run check` 校验 0.2.x 兼容线。最新隔离运行与浏览器复验采用 `0.2.2-rc.5` 和 `0.3.0-rc.1`。客户端使用宿主 `window.__ModuleLoader__` 和宿主 React。
 
 服务：`agents`、`sessionProjections`；状态事件：`agent/status`、`agent/error`、`session/event`。投影只读 `title` 和 `userQuestions`。审批与问题 waterfall observer 始终将 `next()` 原值／错误透明传回，绝不回答、批准或改写任务。
 
-客户端注入 `sessions`、`uiSession`、`uiWorkspace`、`slots`。导航为 `ctx.uiWorkspace.openSession(id)`；前端使用 `sessionStatus` 补充已存在的 pending interaction，补充事实有独立过期时间，不决定宿主连接状态。
+客户端注入 `sessions`、`uiSession`、`uiWorkspace`、`slots`。导航调用 `ctx.uiWorkspace.openSession(id)`。前端优先订阅 `uiSession.pendingInteractions`，早期版本通过 `uiSession.sessionStatus` 获取待交互会话。只上报会话标识和待交互布尔值，补充事实独立过期。
 
-修改适配器时，不以 DOM class、页面文字或浏览器内外观来推测任务状态。DSH 升级后先重新检查这些契约，再按整条 0.2.x 保持或调整上界；只有契约确实变化才迁移或收窄，不按单个 rc 钉死，也不把未核对的更大范围直接写进 `engines.dsh`。
+适配器以宿主服务和事件为状态来源。每次升级 DSH 时先核对源码、隔离宿主运行和浏览器加载，再按验证结果调整 `engines.dsh`，保留 0.2.x 兼容线。
 
 ## 分发
 

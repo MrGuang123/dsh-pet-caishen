@@ -4,7 +4,7 @@
 
 中文名为「阿财」，拼音标识为 `acai`，英文显示名为 **Acai**。
 
-项目为第三方插件，也可独立于主题使用。已发布的固定标签为 **`v0.2.0-rc.6`**。本工作树已接入 3D，适配目标为 **DSH 0.2.2-rc.2、macOS 13+**。`engines.dsh` 覆盖 `0.2.1-rc.5` 起的整条 0.2.x。安装包包含 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译。Windows／Linux 暂不支持桌面宠物，DSH 0.3 及以上尚未验证。[财神主题](https://github.com/MrGuang123/dsh-theme-caishen)
+项目为第三方插件，可单独使用或搭配财神主题。已发布的固定标签为 **`v0.2.0-rc.6`**，适用于 `0.2.1-rc.5` 起的 DSH 0.2.x。当前工作树已接入 3D，并通过 DSH **0.3.0-rc.1** 的隔离验证，兼容改动待发布。安装包含适用于 **macOS 13+** 的 Apple Silicon／Intel 通用原生程序，正常安装无需自行编译。Windows／Linux 暂不支持桌面宠物。[财神主题](https://github.com/MrGuang123/dsh-theme-caishen) · [验证记录](docs/VALIDATION.md)
 
 ![3D 阿财 · 空闲状态演示](docs/screenshots/acai-preview.png)
 
@@ -39,7 +39,7 @@
 
 ### DSH 0.2.2-rc.2 兼容与首次点击拖拽修复
 
-DSH 0.2.2 继续按 `engines.dsh` 拒绝不满足范围的第三方组合包。`0.2.2-rc.1` 曾因范围过窄被整体跳过；`0.2.2-rc.2` 又移除了 `AgentRegistry.roots()`。本版：
+DSH 0.2.2 按 `engines.dsh` 校验第三方组合包。阿财曾在 `0.2.2-rc.1` 因范围过窄被跳过，`0.2.2-rc.2` 又移除了 `AgentRegistry.roots()`。以下为 `v0.2.0-rc.6` 已包含的修复。
 
 - 保持 `>=0.2.1-rc.5 <0.3.0-0` 覆盖整条 0.2.x 兼容线，不按单个 rc 收窄范围。
 - 适配器保留旧版 `roots()`；rc.2 改用 `list()`，并按 session header 的 `origin: subagent` 排除子代理，带父会话的普通用户 fork 仍保留。新旧 registry 都有回归测试。

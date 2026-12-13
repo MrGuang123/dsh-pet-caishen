@@ -25,8 +25,8 @@ for (const locale of [zh, en]) {
 }
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const dshRange = pkg.engines?.dsh;
-if (typeof dshRange !== "string" || !/^>=0\.2\.[0-9]+(?:-[0-9A-Za-z.-]+)? <0\.3\.0-0$/.test(dshRange)) {
-  throw new Error(`engines.dsh 应覆盖整条 0.2.x 兼容线（例如 >=0.2.1-rc.5 <0.3.0-0），不要收窄到单个 DSH 版本：${dshRange}`);
+if (typeof dshRange !== "string" || !dshRange.split(/\s*\|\|\s*/).includes(">=0.2.1-rc.5 <0.3.0-0")) {
+  throw new Error(`engines.dsh 应保留 >=0.2.1-rc.5 <0.3.0-0 兼容线。当前值为 ${dshRange}`);
 }
 const client = await readFile("lib/client.js", "utf8");
 if (!client.includes(`id: "${pkg.name}"`) && !client.includes(`id: '${pkg.name}'`)) throw new Error("模块加载器 id 与包名不一致");

@@ -2,7 +2,7 @@
 
 ## 路线
 
-当前本机 DSH 为 `0.2.2-rc.2`（已验证与 `0.2.1-rc.5` 共用同一组插件契约），桌面产品 API 没有提供通用 companion 窗口。因此采用插件加轻量 macOS 伴随程序，保留官方 DSH 安装，不修改 App 包、不依赖社区 Fork。
+DSH 的桌面产品 API 未提供通用悬浮窗口。阿财通过 DSH 插件接口接入宿主，用独立的轻量 macOS 伴随程序提供原生悬浮窗。
 
 ```text
 dsh-pet-caishen/
@@ -29,7 +29,7 @@ DSH 的 `window.__ModuleLoader__` 只接收一个客户端 bundle，factory 内�
 
 ## 数据流
 
-DSH 宿主通过 agent/status、agent/error、turn/end 及用户问题投影同步真实状态，不依赖前台页面定时器。客户端 sessionStatus store 仅补充待处理交互信息和处理导航。宿主归并最小状态，本机 loopback HTTP 服务提供只读快照与受限操作，原生窗口加载该服务的网页。
+DSH 宿主通过 agent/status、agent/error、turn/end 及用户问题投影同步真实状态。客户端通过 `pendingInteractions` 或旧版 `sessionStatus` 补充待处理交互，并通过工作区服务处理导航。宿主归并最小状态，本机 loopback HTTP 服务提供只读快照与受限操作，原生窗口加载该服务的网页。
 
 网页的“返回任务”只提交导航请求。宿主唤回 DSH，DSH 客户端通过真实 workspace navigation 服务处理请求并确认。请求有过期时间，不执行任意 URL、命令或模型调用。
 
@@ -53,8 +53,8 @@ DSH 宿主通过 agent/status、agent/error、turn/end 及用户问题投影同�
 
 ## 依据
 
-- 本机 `DeepSeek Harness.app` 的 `0.2.2-rc.2` 已安装源码；本轮发布标签为 `v0.2.0-rc.6`。
+- DSH `0.2.2-rc.5` 与 `0.3.0-rc.1` 的源码和隔离运行结果见[验证记录](VALIDATION.md)。
 - [官方 Desktop product API](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/src/ipc.ts)。
 - [社区 dsh-pet 桌面宿主限制](https://github.com/Luv061211/dsh-pet#readme)。
 
-`engines.dsh` 覆盖 `0.2.1-rc.5` 起的整条 0.2.x；每次 DSH 升级先重新核对 store、注入服务和导航契约，确认契约变化才迁移或收窄，不按单个 rc 钉死。
+工作树声明兼容 `0.2.1-rc.5` 起的 0.2.x 和 `0.3.0-rc.1` 起的 0.3.0 系列。升级时重新核对客户端状态源、注入服务与导航契约。

@@ -40,15 +40,18 @@ function fixture({ running = false, questions = [], modernRegistry = false } = {
 	return { ctx, root, child, rows, adapter, emit, event, status, changes, liveRoots, handlers, effects, store };
 }
 
-test("new registry excludes subagents but includes a resumed fork", (t) => {
+test("new registry includes main chats and lets later creation listeners run", (t) => {
 	const f = fixture({ modernRegistry: true });
 	t.after(f.adapter.dispose);
 	const fork = { id: "fork", status: "running", session: { id: "fork", header: { parentSession: "root" } } };
-	f.liveRoots.push(fork);
-	f.emit("agent/created", { agent: fork });
+	const side = { id: "side", status: "running", session: { id: "side", header: { origin: "side", parentSession: "root" } } };
+	f.liveRoots.push(fork, side);
+	assert.deepEqual(f.emit("agent/created", { agent: fork }), [undefined]);
+	f.emit("agent/created", { agent: side });
 	f.emit("agent/status", { agent: f.child, status: "running" });
 	assert.equal(f.rows.get("fork").status, "running");
 	assert.equal(f.rows.has("child"), false);
+	assert.equal(f.rows.has("side"), false);
 });
 
 test("starts from real root/title/question projections, ignores children and message content", (t) => {
@@ -174,10 +177,18 @@ test("root disposal removes its row; adapter disposal removes listeners and igno
 	assert.equal(f.rows.size, 0);
 });
 
-async function clientFixture({ navigationFails = false, themeIntegrated = false } = {}) {
+async function clientFixture({ navigationFails = false, themeIntegrated = false, directPending = false } = {}) {
 	const requests = [];
 	const effects = [];
 	const pendingListeners = new Set();
+	const interaction = { get reason() { throw new Error("must not read interaction details"); } };
+	let pending = true;
+	const pendingSource = {
+		getSnapshot: () => directPending
+			? new Map(pending ? [["root", interaction]] : [])
+			: new Map([["root", { pendingInteraction: pending ? interaction : undefined }]]),
+		subscribe(listener) { pendingListeners.add(listener); return () => pendingListeners.delete(listener); }
+	};
 	const selectionListeners = new Set();
 	let currentSessionId = "reading-chat";
 	const controls = [];
@@ -222,10 +233,7 @@ async function clientFixture({ navigationFails = false, themeIntegrated = false 
 		uiSession: { current: {
 			getSnapshot: () => ({ key: currentSessionId }),
 			subscribe(listener) { selectionListeners.add(listener); return () => selectionListeners.delete(listener); }
-		}, sessionStatus: {
-			getSnapshot: () => new Map([["root", { pendingInteraction: { kind: "approval", reason: "private reason", result: Promise.resolve() } }]]),
-			subscribe(listener) { pendingListeners.add(listener); return () => pendingListeners.delete(listener); }
-		} },
+		}, ...(directPending ? { pendingInteractions: pendingSource } : { sessionStatus: pendingSource }) },
 		sessions: {
 			list: { getSnapshot: () => ({ byId: { root: { id: "root" }, "reading-chat": { id: "reading-chat" }, "other-chat": { id: "other-chat" } } }) },
 			retainInfo: () => ({ getSnapshot: () => ({ retainedBy: { mainView: selected ? 1 : 0 } }) })
@@ -236,9 +244,10 @@ async function clientFixture({ navigationFails = false, themeIntegrated = false 
 			register: (_options, Component) => { controls.push(Component); return () => {}; }
 		}
 	};
+	if (directPending) Object.defineProperty(ctx.uiSession, "sessionStatus", { get() { throw new Error("sessionStatus requires injection"); } });
 	plugin.apply(ctx);
 	await new Promise(setImmediate);
-	return { requests, controls, pendingListeners, selectionListeners, select(id) { currentSessionId = id; for (const listener of selectionListeners) listener(); }, styles, clickListeners, window, dispose: () => effects.reverse().forEach((off) => off()), plugin };
+	return { requests, controls, pendingListeners, selectionListeners, select(id) { currentSessionId = id; for (const listener of selectionListeners) listener(); }, setPending(value) { pending = value; for (const listener of pendingListeners) listener(); }, styles, clickListeners, window, dispose: () => effects.reverse().forEach((off) => off()), plugin };
 }
 
 test("client acknowledges real selection, sends only pending booleans, aborts on unload", async () => {
@@ -252,6 +261,17 @@ test("client acknowledges real selection, sends only pending booleans, aborts on
 	f.dispose();
 	assert.equal(f.pendingListeners.size, 0);
 	assert.equal(f.requests.every((request) => request.signal.aborted), true);
+});
+
+test("new client subscribes directly to pending interactions and reports when they clear", async (t) => {
+	const f = await clientFixture({ directPending: true });
+	t.after(f.dispose);
+	const pendingReports = () => f.requests.flatMap(request => request.body ? [JSON.parse(request.body)] : [])
+		.filter(body => body.type === "client-pending").map(body => body.entries);
+	assert.deepEqual(pendingReports(), [[{ sessionId: "root", pending: true }]]);
+	f.setPending(false);
+	await new Promise(setImmediate);
+	assert.deepEqual(pendingReports(), [[{ sessionId: "root", pending: true }], []]);
 });
 
 test("client navigation failures stay unacknowledged and visible in the control", async () => {
