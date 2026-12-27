@@ -1,15 +1,15 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "protocol": 5,
   "architectures": [
     "arm64",
     "x86_64"
   ],
-  "sourcesSha256": "aefde4226ddc21d77029385aff67cc0970360f0b6ecb3f6f29920d6ff18f4f9c",
+  "sourcesSha256": "f14d4a989951661997a13db21b428893702845ff5dde6c45e380e6c9ae4b6540",
   "files": {
     "native/Acai.app/Contents/_CodeSignature/CodeResources": "6686de10a28a2fe11b36cbb86dcbacc827cfc4ea116b4dabf1845e5aee629e9b",
-    "native/Acai.app/Contents/Info.plist": "1b216acfb9c97f822c8dc853d77c0a34413a7564df25e5658243adb837d99db2",
-    "native/Acai.app/Contents/MacOS/Acai": "5791d08b9e83915f345941ba15c5b35e67420fa8d85c9184ccb6be21f067cfc1",
+    "native/Acai.app/Contents/Info.plist": "d472c2f8e76040ed5918006789d545c8c65fc60ff0317bb1014e9a6a8848b6fd",
+    "native/Acai.app/Contents/MacOS/Acai": "9f3acd4b11a82e8286f90ff80b16e206a21091c38e72c2a08c3c2950878c877c",
     "native/Acai.app/Contents/PkgInfo": "82502191c9484b04d685374f9879a0066069c49b8acae7a04b01d38d07e8eca0"
   }
 }

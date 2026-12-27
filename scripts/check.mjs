@@ -25,11 +25,12 @@ for (const locale of [zh, en]) {
 }
 const pkg = JSON.parse(await readFile("package.json", "utf8"));
 const dshRange = pkg.engines?.dsh;
-if (typeof dshRange !== "string" || !dshRange.split(/\s*\|\|\s*/).includes(">=0.2.1-rc.5 <0.3.0-0")) {
-  throw new Error(`engines.dsh 应保留 >=0.2.1-rc.5 <0.3.0-0 兼容线。当前值为 ${dshRange}`);
+const dshParts = typeof dshRange === "string" ? dshRange.split(/\s*\|\|\s*/) : [];
+if (!dshParts.includes(">=0.2.1-rc.5 <0.3.0-0") || !dshParts.includes(">=0.4.0-0 <0.5.0-0")) {
+  throw new Error(`engines.dsh 应保留 >=0.2.1-rc.5 <0.3.0-0 并覆盖 >=0.4.0-0 <0.5.0-0 兼容线。当前值为 ${dshRange}`);
 }
 const client = await readFile("lib/client.js", "utf8");
 if (!client.includes(`id: "${pkg.name}"`) && !client.includes(`id: '${pkg.name}'`)) throw new Error("模块加载器 id 与包名不一致");
 await import("../lib/index.js");
 await import("./check-native.mjs");
-console.log(`Syntax, host imports, plugin identity, DSH 0.2.x range and locale checks passed (${files.length} JS files).`);
+console.log(`Syntax, host imports, plugin identity, DSH 0.2.x/0.4.x range and locale checks passed (${files.length} JS files).`);

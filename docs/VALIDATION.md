@@ -1,5 +1,16 @@
 # 验证记录
 
+## 2026-12-27 · 阿财 v0.3.1 / DSH 0.4.0-rc.1 兼容复查
+
+`engines.dsh` 已调整为 `>=0.2.1-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-0 <0.5.0-0`，放宽 `0.3.x` 并覆盖整条 `0.4.x` 版本线。只读核对 DSH `0.4.0-rc.1` `app.asar` 确认宿主服务与事件（`agents`、`sessionProjections`、`agentEvents`、`turn/start`/`turn/end`/`session/title`、`approval/request`/`user-questions/request` waterfall、`webServer.register`）和客户端接口（`uiSession.pendingInteractions`、`uiWorkspace.openSession`、`mainView`、`slots`）均保持兼容；运行代码与 Swift 源码未改动，包版本升至 `0.3.1` 并同步重建双架构原生程序。
+
+| 验证范围 | 结果 |
+| --- | --- |
+| 原生构建与离线检查 | `npm run build:client`、`npm run prepare:native` 重建 `0.3.1` arm64／x86_64 通用程序（最低 macOS 13、协议 5、ad-hoc 签名）；`codesign --verify --strict --all-architectures native/Acai.app`、`npm run check`（含 `>=0.4.0-0 <0.5.0-0` 范围守卫及原生摘要校验）、`npm run check:package`（78 个文件，9,386,713 展开字节）与 `npm run check:install` 通过。`evaluatePluginCompatibility` 矩阵确认接受 `0.2.1-rc.5` 至 `0.4.99` 并拒绝 `0.2.1-rc.2` 与 `0.5.0+`。 |
+| 离线单元测试 | 本机运行 `npm test` 102 项中 101 项通过（含新增 DSH 0.4 `origin: "rewind"` 主会话保留测试）；1 项既有 AppKit 测试 `AppKit preserves the content-clamped panel origin above and below the visible screen` 失败（`main/main.swift:17: Precondition failed`），本次未改动原生代码。模拟发布工作流运行 `GITHUB_ACTIONS=true npm test`：100 通过、2 项交互窗口测试按 CI 规则跳过、0 失败。 |
+| 隔离真实 DSH 运行库 | 在临时 `DSH_HOME` / `DSH_AGENTS_HOME` 的 `web` profile 离线安装最终 `dsh-pet-caishen-0.3.1.tgz`；`--dump-config` 退出 0、无跳过/不兼容警告且含 `id: pet-caishen`。以 `--patch` 配置 `autoLaunch: false` 与临时 `stateDirectory` 启动隔离 `dsh web` 并登录后：`GET /` 返回 200 且 HTML 含 `dsh-pet-caishen`；`GET /pet-caishen/bridge` 返回 200（`supported: true`, `available: true`, `error: null`）；无服务端异常日志。 |
+| 浏览器预览、原生窗口与日常 DSH 安装 | 未执行。本轮未运行浏览器 UI 交互、未启动原生悬浮窗、未修改日常 DSH 安装或跑真实任务；Intel 实机与多屏实机仍待验证。 |
+
 ## 2026-12-13 · 阿财 v0.3.0 发版核验
 
 | 验证范围 | 结果 |

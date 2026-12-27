@@ -53,8 +53,8 @@ DSH 宿主通过 agent/status、agent/error、turn/end 及用户问题投影同�
 
 ## 依据
 
-- DSH `0.2.2-rc.5` 与 `0.3.0-rc.1` 的源码和隔离运行结果见[验证记录](VALIDATION.md)。
+- DSH `0.2.2-rc.5`、`0.3.0-rc.1` 与 `0.4.0-rc.1` 的源码和隔离运行结果见[验证记录](VALIDATION.md)。
 - [官方 Desktop product API](https://github.com/deepseek-ai/deepseek-harness/blob/master/apps/desktop/src/ipc.ts)。
 - [社区 dsh-pet 桌面宿主限制](https://github.com/Luv061211/dsh-pet#readme)。
 
-工作树声明兼容 `0.2.1-rc.5` 起的 0.2.x 和 `0.3.0-rc.1` 起的 0.3.0 系列。升级时重新核对客户端状态源、注入服务与导航契约。
+当前版本声明兼容 `0.2.1-rc.5` 起的 `0.2.x`、`0.3.x` 与整个 `0.4.x` 系列。升级时重新核对客户端状态源、注入服务与导航契约。

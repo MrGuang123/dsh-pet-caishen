@@ -1,5 +1,12 @@
 # 更新记录
 
+## 0.3.1 — 2026-12-27
+
+- 复查 DSH `0.4.0-rc.1`：宿主服务与事件（`agents`、`sessionProjections`、`agent/status`、`agent/error`、`session/event`、审批与提问 waterfall）、`pendingInteractions`、`openSession`、`mainView` 与槽位契约保持兼容，运行代码与原生伴随程序无需逻辑改动。
+- `engines.dsh` 调整为 `>=0.2.1-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-0 <0.5.0-0`，放宽 `0.3.x` 并覆盖整个 `0.4.x` 版本线（含预发布）。
+- `scripts/check.mjs` 增加 `>=0.4.0-0 <0.5.0-0` 兼容线守卫；`tests/dsh-adapter.test.mjs` 增加 DSH 0.4 新增的 `origin: "rewind"` 主会话保留测试。
+- 随版本同步重建 `native/Acai.app` 与 `native/manifest.json`（协议 5、arm64 + x86_64、最低 macOS 13、ad-hoc 签名）。
+
 ## 0.3.0 — 2026-12-13
 
 - 适配 DSH `0.3.0-rc.1`。前端使用 `uiSession.pendingInteractions` 补充待交互状态，兼容 0.2.x 的状态表。隔离宿主和 Chromium 已验证网页加载和财运开关，macOS 原生窗已验证启动、收起和唤回。

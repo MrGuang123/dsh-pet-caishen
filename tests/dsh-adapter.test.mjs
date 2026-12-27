@@ -44,12 +44,15 @@ test("new registry includes main chats and lets later creation listeners run", (
 	const f = fixture({ modernRegistry: true });
 	t.after(f.adapter.dispose);
 	const fork = { id: "fork", status: "running", session: { id: "fork", header: { parentSession: "root" } } };
+	const rewind = { id: "rewind", status: "running", session: { id: "rewind", header: { origin: "rewind", parentSession: "root" } } };
 	const side = { id: "side", status: "running", session: { id: "side", header: { origin: "side", parentSession: "root" } } };
-	f.liveRoots.push(fork, side);
+	f.liveRoots.push(fork, rewind, side);
 	assert.deepEqual(f.emit("agent/created", { agent: fork }), [undefined]);
+	f.emit("agent/created", { agent: rewind });
 	f.emit("agent/created", { agent: side });
 	f.emit("agent/status", { agent: f.child, status: "running" });
 	assert.equal(f.rows.get("fork").status, "running");
+	assert.equal(f.rows.get("rewind").status, "running");
 	assert.equal(f.rows.has("child"), false);
 	assert.equal(f.rows.has("side"), false);
 });

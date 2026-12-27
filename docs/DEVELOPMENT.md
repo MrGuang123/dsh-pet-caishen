@@ -55,7 +55,7 @@ lib/client/
 
 ## DSH 契约
 
-工作树的 `engines.dsh` 为 `>=0.2.1-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.3.1-0`。`npm run check` 校验 0.2.x 兼容线。最新隔离运行与浏览器复验采用 `0.2.2-rc.5` 和 `0.3.0-rc.1`。客户端使用宿主 `window.__ModuleLoader__` 和宿主 React。
+当前版本 `0.3.1` 的 `engines.dsh` 为 `>=0.2.1-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-0 <0.5.0-0`。`npm run check` 校验 `0.2.x` 与 `0.4.x` 兼容线。最新兼容核对采用 `0.4.0-rc.1`，此前复验采用 `0.2.2-rc.5` 和 `0.3.0-rc.1`。客户端使用宿主 `window.__ModuleLoader__` 和宿主 React。
 
 服务：`agents`、`sessionProjections`；状态事件：`agent/status`、`agent/error`、`session/event`。投影只读 `title` 和 `userQuestions`。审批与问题 waterfall observer 始终将 `next()` 原值／错误透明传回，绝不回答、批准或改写任务。
 
